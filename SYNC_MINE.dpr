@@ -1,6 +1,6 @@
-﻿library SYNC_MINE;
+library SYNC_MINE;
 
-// SYNC_MINE の AviUtl2 DLL 境界。
+// SYNC_MINE ? AviUtl2 DLL ???
 
 {$ALIGN 8}
 
@@ -8,13 +8,13 @@ uses
   AviUtl2FilterTypes in 'Source\Lib\AviUtl2FilterTypes.pas',
   SYNC_MusicStudio_DarkTheme in 'Source\Lib\SYNC_MusicStudio_DarkTheme.pas',
   PluginFilterTable in 'Source\Lib\FilterTable\PluginFilterTable.pas',
-  RTTIPersistent in '..\AviUtl2Plugin\AviUtl2PluginLib\Lib\RTTIPersistent\RTTIPersistent.pas',
-  RTTIPersistentIni in '..\AviUtl2Plugin\AviUtl2PluginLib\Lib\RTTIPersistent\RTTIPersistentIni.pas',
-  RTTISectionPersistent in '..\AviUtl2Plugin\AviUtl2PluginLib\Lib\RTTIPersistent\RTTISectionPersistent.pas',
-  SectionFileManager in '..\AviUtl2Plugin\AviUtl2PluginLib\Lib\SectionFileManager\SectionFileManager.pas',
-  VectorRendererData in '..\AviUtl2Plugin\AviUtl2PluginLib\Lib\VectorRenderer\VectorRendererData.pas',
-  VectorRenderer in '..\AviUtl2Plugin\AviUtl2PluginLib\Lib\VectorRenderer\VectorRenderer.pas',
-  VectorRendererImageList in '..\AviUtl2Plugin\AviUtl2PluginLib\Lib\VectorRenderer\VectorRendererImageList.pas',
+  RTTIPersistent in 'Vendor\AviUtl2PluginLib\Lib\RTTIPersistent\RTTIPersistent.pas',
+  RTTIPersistentIni in 'Vendor\AviUtl2PluginLib\Lib\RTTIPersistent\RTTIPersistentIni.pas',
+  RTTISectionPersistent in 'Vendor\AviUtl2PluginLib\Lib\RTTIPersistent\RTTISectionPersistent.pas',
+  SectionFileManager in 'Vendor\AviUtl2PluginLib\Lib\SectionFileManager\SectionFileManager.pas',
+  VectorRendererData in 'Vendor\AviUtl2PluginLib\Lib\VectorRenderer\VectorRendererData.pas',
+  VectorRenderer in 'Vendor\AviUtl2PluginLib\Lib\VectorRenderer\VectorRenderer.pas',
+  VectorRendererImageList in 'Vendor\AviUtl2PluginLib\Lib\VectorRenderer\VectorRendererImageList.pas',
   SYNC_MINE_Conversation in 'Source\Common\Conversation\SYNC_MINE_Conversation.pas',
   SYNC_MINE_Timeline in 'Source\Common\Conversation\SYNC_MINE_Timeline.pas',
   SYNC_MINE_UserSettings in 'Source\Common\Settings\SYNC_MINE_UserSettings.pas',
@@ -34,7 +34,7 @@ uses
   SYNC_MINE_FilterPlugin in 'Source\Plugin\Filter\SYNC_MINE_FilterPlugin.pas';
 
 {$R *.res}
-{$R '..\AviUtl2Plugin\AviUtl2PluginLib\Serif\Chara\SerifCharaVectorResource.RES'}
+{$R 'Vendor\AviUtl2PluginLib\Serif\Chara\SerifCharaVectorResource.RES'}
 
 function InitializePlugin(Version: Cardinal): Byte; cdecl;
 begin
@@ -46,7 +46,7 @@ begin
     Result := 1;
   except
     StopMineGraphics;
-    // Delphi 例外を AviUtl2 の C コールバック境界へ漏らさない。
+    // Delphi ??? AviUtl2 ? C ???????????????
   end;
 end;
 
@@ -66,7 +66,7 @@ begin
   try
     Result := GetMineFilterTable;
   except
-    // 登録失敗時はテーブルを返さずホスト側へ判断を委ねる。
+    // ??????????????????????????
   end;
 end;
 
@@ -77,5 +77,5 @@ exports
   GetFilterPluginTable name 'GetFilterPluginTable';
 
 begin
-  System.IsMultiThread := True; // AviUtl2 の映像・音声スレッドで RTL を共有する。
+  System.IsMultiThread := True; // AviUtl2 ??????????? RTL ??????
 end.

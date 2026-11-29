@@ -1,4 +1,4 @@
-﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <PropertyGroup>
         <ProjectGuid>{1577ADE9-FFBC-46A5-84E1-B822EA7EE35F}</ProjectGuid>
         <ProjectVersion>20.4</ProjectVersion>
@@ -78,7 +78,7 @@
         <PostBuildEventExecuteWhen>Always</PostBuildEventExecuteWhen>
         <DCC_DcuOutput>.\Win64\Release\DCU</DCC_DcuOutput>
         <VerInfo_Locale>1041</VerInfo_Locale>
-        <Manifest_File>(なし)</Manifest_File>
+        <Manifest_File>(??)</Manifest_File>
         <AppDPIAwarenessMode>none</AppDPIAwarenessMode>
         <DCC_ExeOutput>C:\ProgramData\aviutl2\Plugin\SYNC_MINE\</DCC_ExeOutput>
         <Debugger_HostApplication>D:\aviutl2_v2.1.16\aviutl2.exe</Debugger_HostApplication>
@@ -90,13 +90,13 @@
         <DCCReference Include="Source\Lib\AviUtl2FilterTypes.pas"/>
         <DCCReference Include="Source\Lib\SYNC_MusicStudio_DarkTheme.pas"/>
         <DCCReference Include="Source\Lib\FilterTable\PluginFilterTable.pas"/>
-        <DCCReference Include="..\AviUtl2Plugin\AviUtl2PluginLib\Lib\RTTIPersistent\RTTIPersistent.pas"/>
-        <DCCReference Include="..\AviUtl2Plugin\AviUtl2PluginLib\Lib\RTTIPersistent\RTTIPersistentIni.pas"/>
-        <DCCReference Include="..\AviUtl2Plugin\AviUtl2PluginLib\Lib\RTTIPersistent\RTTISectionPersistent.pas"/>
-        <DCCReference Include="..\AviUtl2Plugin\AviUtl2PluginLib\Lib\SectionFileManager\SectionFileManager.pas"/>
-        <DCCReference Include="..\AviUtl2Plugin\AviUtl2PluginLib\Lib\VectorRenderer\VectorRendererData.pas"/>
-        <DCCReference Include="..\AviUtl2Plugin\AviUtl2PluginLib\Lib\VectorRenderer\VectorRenderer.pas"/>
-        <DCCReference Include="..\AviUtl2Plugin\AviUtl2PluginLib\Lib\VectorRenderer\VectorRendererImageList.pas"/>
+        <DCCReference Include="Vendor\AviUtl2PluginLib\Lib\RTTIPersistent\RTTIPersistent.pas"/>
+        <DCCReference Include="Vendor\AviUtl2PluginLib\Lib\RTTIPersistent\RTTIPersistentIni.pas"/>
+        <DCCReference Include="Vendor\AviUtl2PluginLib\Lib\RTTIPersistent\RTTISectionPersistent.pas"/>
+        <DCCReference Include="Vendor\AviUtl2PluginLib\Lib\SectionFileManager\SectionFileManager.pas"/>
+        <DCCReference Include="Vendor\AviUtl2PluginLib\Lib\VectorRenderer\VectorRendererData.pas"/>
+        <DCCReference Include="Vendor\AviUtl2PluginLib\Lib\VectorRenderer\VectorRenderer.pas"/>
+        <DCCReference Include="Vendor\AviUtl2PluginLib\Lib\VectorRenderer\VectorRendererImageList.pas"/>
         <DCCReference Include="Source\Common\Conversation\SYNC_MINE_Conversation.pas"/>
         <DCCReference Include="Source\Common\Conversation\SYNC_MINE_Timeline.pas"/>
         <DCCReference Include="Source\Common\Settings\SYNC_MINE_UserSettings.pas"/>
@@ -135,8 +135,8 @@
                     <Source Name="MainSource">SYNC_MINE.dpr</Source>
                 </Source>
                 <Excluded_Packages>
-                    <Excluded_Packages Name="$(BDSBIN)\dcloffice2k370.bpl">Microsoft Office 2000 オートメーション サーバー ラッパー コンポーネントのサンプル</Excluded_Packages>
-                    <Excluded_Packages Name="$(BDSBIN)\dclofficexp370.bpl">Microsoft Office XP オートメーション サーバー ラッパー コンポーネントのサンプル</Excluded_Packages>
+                    <Excluded_Packages Name="$(BDSBIN)\dcloffice2k370.bpl">Microsoft Office 2000 ???????? ???? ???? ????????????</Excluded_Packages>
+                    <Excluded_Packages Name="$(BDSBIN)\dclofficexp370.bpl">Microsoft Office XP ???????? ???? ???? ????????????</Excluded_Packages>
                 </Excluded_Packages>
             </Delphi.Personality>
             <Platforms>
