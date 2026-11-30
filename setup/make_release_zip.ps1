@@ -1,6 +1,8 @@
 ﻿param(
     [string]$ReleaseDirectory,
-    [string]$XxhsumPath
+    [string]$XxhsumPath,
+    [ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+$')]
+    [string]$Version
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,7 +19,7 @@ if (-not $XxhsumPath) {
     $XxhsumPath = Join-Path $projectDir 'Win64\Dependencies\xxHash-0.8.4\xxhsum.exe'
     if (-not (Test-Path -LiteralPath $XxhsumPath -PathType Leaf)) {
         $xxhsum = Get-Command xxhsum.exe -CommandType Application -ErrorAction SilentlyContinue
-        if (-not $xxhsum) { throw 'xxhsum.exe is required. See setup\README.md.' }
+        if (-not $xxhsum) { throw 'xxhsum.exe is required. See note.md or pass -XxhsumPath.' }
         $XxhsumPath = $xxhsum.Source
     }
 }
@@ -42,12 +44,22 @@ try {
 
     $catalogSource = [IO.File]::ReadAllText($catalogPath)
     $catalog = [object[]]($catalogSource | ConvertFrom-Json)
-    $version = $catalog[0].version[-1]
-    $pluginEntry = @($version.file | Where-Object path -ceq "{pluginsDir}/$packageName/$pluginName")
+    $catalogVersion = $catalog[0].version[-1]
+    if ($Version -and $catalogVersion.version -cne $Version) {
+        throw "Catalog version $($catalogVersion.version) does not match $Version."
+    }
+    $pluginEntry = @($catalogVersion.file | Where-Object path -ceq "{pluginsDir}/$packageName/$pluginName")
     if ($pluginEntry.Count -ne 1) { throw 'The last catalog version must list the installed AUF2 once.' }
 
     # Hash the same AUF2 bytes that will go into the ZIP.
     Copy-Item -LiteralPath $pluginPath -Destination $tempPlugin
+    if ($Version) {
+        $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($tempPlugin)
+        $binaryVersion = "v$($versionInfo.ProductMajorPart).$($versionInfo.ProductMinorPart).$($versionInfo.ProductBuildPart)"
+        if ($binaryVersion -cne $Version) {
+            throw "AUF2 product version $binaryVersion does not match $Version."
+        }
+    }
     $hashOutput = & $XxhsumPath -H128 --tag $tempPlugin
     if ($LASTEXITCODE -ne 0 -or ($hashOutput -join "`n") -notmatch ' = ([0-9a-f]{32})\s*\z') {
         throw 'Could not calculate the AUF2 XXH3-128 hash.'
@@ -66,6 +78,9 @@ try {
     $notices = [IO.File]::ReadAllText((Join-Path $projectDir 'THIRD_PARTY_NOTICES.md'))
     $notices = $notices.Replace('Source/Lib/ColorPicker/LICENSE', 'ThirdParty/ColorPicker/LICENSE')
     $notices = $notices.Replace('Source/Lib/UI/LICENSE.RhythmControls.txt', 'ThirdParty/RhythmControls/LICENSE')
+    $repoUrl = $catalog[0].repoURL.TrimEnd('/')
+    $notices = $notices.Replace('(Vendor/AviUtl2PluginLib/UPSTREAM.md)',
+        "($repoUrl/blob/$($catalogVersion.version)/Vendor/AviUtl2PluginLib/UPSTREAM.md)")
     [IO.File]::WriteAllText($tempNotices, $notices, [Text.UTF8Encoding]::new($false))
     foreach ($file in $packageFiles.Values) {
         if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Package file not found: $file" }
@@ -110,4 +125,4 @@ finally {
 }
 
 Write-Output "Created $zipPath"
-Write-Output "Catalog $catalogPath ($($version.version), XXH3_128=$hash)"
+Write-Output "Catalog $catalogPath ($($catalogVersion.version), XXH3_128=$hash)"

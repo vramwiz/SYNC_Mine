@@ -19,7 +19,7 @@ MINE（SYNC_MINE）: Copyright (c) 2026 VRAMの魔術師
 - **SYNC_MusicStudio** — `SYNC_MusicStudio_DarkTheme.pas` による VCL 設定画面の暗色配色を引き継いでいます。
 - **Syncroh2 / SYNC_Lyrics** — `PluginFilterTable.pas` の元となるフィルターテーブル登録処理。由来はユニット先頭にも記載しています。
 
-- **AviUtl2PluginLib** — 既存の `VectorRenderer`、`VectorRendererData`、`VectorRendererImageList`、RTTI保存基盤、キャラアイコンリソースを相対参照して再利用しています。
+- **AviUtl2PluginLib** — `Vendor\AviUtl2PluginLib` の VectorRenderer、RTTI保存基盤、キャラリソース、スマホ筐体描画ユニットを使用しています。3D筐体描画は SYNC_PhoneFX から移植された GPL-3.0 のコードです。取り込み元は [UPSTREAM.md](Vendor/AviUtl2PluginLib/UPSTREAM.md) に記載しています。
 - **SYNC_RhythmShooter / RhythmControls** — MITライセンス。標準の操作を維持した暗色スライダーと所有者描画ボタンの実装方式を `SYNC_MINE_DarkControls.pas` へ取り入れています。
 - **ColorPicker（vramwiz） / SYNC_Nicomea** — Nicomeaで使用するHSV変換・色相バー・彩度明度エリアをコピーしています。カラーピッカーのMITライセンス本文を [Source/Lib/ColorPicker/LICENSE](Source/Lib/ColorPicker/LICENSE) に保持しています。
 

@@ -15,3 +15,14 @@ Copied files:
 - Lib/VectorRenderer/VectorRenderer.pas
 - Lib/VectorRenderer/VectorRendererImageList.pas
 - Serif/Chara/SerifCharaVectorResource.RES
+
+## Smartphone
+
+Upstream commit: dc4de31b8df0668082fa41d34f7920ac72f84dbc
+
+- Lib/Smartphone/SmartphoneRenderer.pas
+- Lib/Smartphone/SmartphoneMesh.pas
+- Lib/Smartphone/LICENSE.SYNC_Mine.txt
+- Lib/Smartphone/note.md
+
+The plugin's existing Source/Lib/AviUtl2FilterTypes.pas contains the compatible 3D video callbacks.

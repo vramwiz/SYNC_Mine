@@ -15,7 +15,7 @@ implementation
 
 uses
   System.Math, System.SyncObjs, System.SysUtils, System.UITypes,
-  Winapi.GDIPAPI, Winapi.GDIPOBJ, Vcl.Dialogs, PluginFilterTable,
+  Winapi.GDIPAPI, Winapi.GDIPOBJ, Vcl.Dialogs, PluginFilterTable, SmartphoneMesh, SmartphoneRenderer,
   SYNC_MINE_Conversation, SYNC_MINE_Renderer, SYNC_MINE_Audio, SYNC_MINE_SettingsForm;
 
 const
@@ -27,6 +27,7 @@ type
   private
     FVideoLock, FAudioLock: TCriticalSection;
     FRenderer: TMineRenderer;
+    FMesh: TSmartphoneMesh;
     FAudio: TMineAudio;
     FPixels: TArray<TPIXEL_RGBA>;
     FSamples: TArray<Single>;
@@ -163,6 +164,7 @@ end;
 destructor TMineSession.Destroy;
 begin
   FAudio.Free;
+  FMesh.Free;
   FRenderer.Free;
   FAudioLock.Free;
   FVideoLock.Free;
@@ -171,20 +173,19 @@ end;
 
 function TMineSession.RenderVideo(Video: PFILTER_PROC_VIDEO): Byte;
 var
-  BitmapData: TBitmapData;
-  Source: PByte;
-  Target: PPIXEL_RGBA;
-  X, Y, Width, Height, Orientation: Integer;
+  Orientation: Integer;
   JSON: string;
   Image: TGPBitmap;
   PhoneColor: ARGB;
+  CasePixels: TArray<TPIXEL_RGBA>;
 begin
   Result := 0;
   if not Assigned(Video^.SetImageData) then Exit;
   FVideoLock.Acquire;
   try
     JSON := string(DataItem.Value);
-    Orientation := Ord(OrientationItem.Value = 1);
+    if OrientationItem.Value = SmartphoneLandscape then Orientation := SmartphoneLandscape
+    else Orientation := SmartphonePortrait;
     if not FVideoPrepared or (JSON <> FVideoJSON) or (Orientation <> FOrientation) then
     begin
       FVideoPrepared := False;
@@ -196,35 +197,19 @@ begin
     PhoneColor := $FF000000 or (Cardinal(PhoneColorItem.R) shl 16) or
       (Cardinal(PhoneColorItem.G) shl 8) or PhoneColorItem.B;
     Image := FRenderer.RenderSurface(Video^.Object_^.Time * 1000, PhoneColor);
-    Width := Image.GetWidth;
-    Height := Image.GetHeight;
-    SetLength(FPixels, Width * Height);
-    // GDI+ の straight BGRA を SDK の straight RGBA に並べ替える。
-    if Image.LockBits(MakeRect(0, 0, Width, Height), ImageLockModeRead,
-      PixelFormat32bppARGB, BitmapData) <> Ok then Exit;
-    try
-      for Y := 0 to Height - 1 do
-      begin
-        Source := PByte(NativeInt(BitmapData.Scan0) + NativeInt(Y) * BitmapData.Stride);
-        Target := @FPixels[Y * Width];
-        for X := 0 to Width - 1 do
-        begin
-          Target^.R := Source[2];
-          Target^.G := Source[1];
-          Target^.B := Source[0];
-          Target^.A := Source[3];
-          Inc(Source, 4);
-          Inc(Target);
-        end;
-      end;
-    finally
-      Image.UnlockBits(BitmapData);
+    if not ReadSmartphonePixels(Image, FPixels) then Exit;
+    Video^.SetImageData(@FPixels[0], Image.GetWidth, Image.GetHeight);
+    if NeedsSmartphoneMesh(Video) then
+    begin
+      if FMesh = nil then FMesh := TSmartphoneMesh.Create;
+      if FMesh.Prepare(PhoneColor) then CasePixels := FMesh.CasePixels;
     end;
-    Video^.SetImageData(@FPixels[0], Width, Height);
-    Result := 1;
   finally
     FVideoLock.Release;
   end;
+  // ホストが後続エフェクトを処理している間も、参照中の筐体テクスチャは有効。
+  if (Length(CasePixels) > 0) and TSmartphoneMesh.Draw(Video, CasePixels, Orientation) then Exit;
+  Result := 1;
 end;
 
 function TMineSession.RenderAudio(Audio: PFILTER_PROC_AUDIO): Byte;

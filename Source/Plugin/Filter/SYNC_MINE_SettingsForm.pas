@@ -11,7 +11,7 @@ implementation
 uses
   System.Classes, System.Math, System.SysUtils, System.Types, System.UITypes,
   Winapi.GDIPAPI, Winapi.GDIPOBJ, Winapi.Windows, Winapi.Messages, Winapi.UxTheme, Vcl.ComCtrls, Vcl.Controls, Vcl.Dialogs,
-  Vcl.ExtCtrls, Vcl.Forms, Vcl.Graphics, Vcl.StdCtrls,
+  Vcl.ExtCtrls, Vcl.Forms, Vcl.Graphics, Vcl.Menus, Vcl.StdCtrls,
   SYNC_MusicStudio_DarkTheme, SYNC_MINE_Conversation, SYNC_MINE_CharacterIcons,
   SYNC_MINE_Renderer, SYNC_MINE_UserSettings, SYNC_MINE_DarkControls,
   ColorPickerColorMath, ColorPickerHueBar, ColorPickerSVArea, SYNC_MINE_PaletteEditor,
@@ -43,11 +43,13 @@ type
     FIconCurrentHue: Double;
     FPalette: TMinePaletteEditor;
     FMessageDetails: TPanel;
-    FMessageAdd, FMessageDelete, FMessageUp, FMessageDown, FPhotoBrowse, FPhotoClear: TButton;
+    FPhotoBrowse, FPhotoClear: TButton;
+    FMessageMenuAdd, FMessageMenuDelete, FMessageMenuUp, FMessageMenuDown: TMenuItem;
     FBatchTiming: TButton;
     FSenderLabel, FTimeLabel, FPhotoLabel, FBodyLabel, FKeyboardHint: TLabel;
     FShowTimeLabel, FAppearanceLabel: TLabel;
     FShowTime: TEdit;
+    FShowTimeSlider: TMineDarkTrackBar;
     FAppearance: TComboBox;
     FBatchSettings: TMineBatchTiming;
     FDeletedMessages: TArray<TMineDeletedMessage>;
@@ -62,7 +64,7 @@ type
     FScale, FIconX, FIconY, FPreviewTime: TTrackBar;
     FPreview: TMinePhonePreview;
     FIconPreview: TPaintBox;
-    FPreviewTimeLabel, FStatus, FMessageHint, FNameLabel, FSideLabel, FIconFileLabel,
+    FPreviewTimeLabel, FStatus, FNameLabel, FSideLabel, FIconFileLabel,
       FScaleLabel, FIconXLabel, FIconYLabel, FIconFrameLabel, FIconColorLabel, FOrientationLabel: TLabel;
     FTimer: TTimer;
     FIconImage: TGPBitmap;
@@ -72,13 +74,17 @@ type
       Click: TNotifyEvent): TButton;
     function EditAt(Parent: TWinControl; X, Y, W: Integer): TEdit;
     function ComboAt(Parent: TWinControl; X, Y, W: Integer): TComboBox;
-    function SliderAt(Parent: TWinControl; X, Y, W, Low, High, Value: Integer): TTrackBar;
+    function SliderAt(Parent: TWinControl; X, Y, W, Low, High, Value: Integer): TMineDarkTrackBar;
     procedure DrawCombo(Control: TWinControl; Index: Integer; Bounds: TRect; State: TOwnerDrawState);
     procedure DrawMessage(Control: TWinControl; Index: Integer; Bounds: TRect; State: TOwnerDrawState);
     function SpeakerCaption(Index: Integer): string;
-    procedure UpdateMessageHint;
+
     procedure ApplyBatchTiming(Sender: TObject);
     procedure ApplyMessageTime(Sender: TObject);
+    procedure MessageTimeKeyPress(Sender: TObject; var Key: Char);
+    procedure MessageTimeSliderChanged(Sender: TObject);
+    procedure SyncMessageTimeSlider(ShowMS: Integer);
+    procedure SetMessageTime(Index, ShowMS: Integer);
     procedure ApplyAppearance(Sender: TObject);
     procedure LoadMessageTiming(Index: Integer);
     function NewMessageTime(Index: Integer): Integer;
@@ -109,7 +115,9 @@ type
     procedure SpeakerChanged(Sender: TObject);
     procedure AddMessage(Sender: TObject);
     procedure DeleteMessage(Sender: TObject);
-    procedure MoveMessage(Sender: TObject);
+    procedure MessageContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+    procedure MoveMessageClick(Sender: TObject);
+    procedure MoveMessage(Offset: Integer);
     procedure AddSpeaker(Sender: TObject);
     procedure DeleteSpeaker(Sender: TObject);
     procedure ChoosePhoto(Sender: TObject);
@@ -135,6 +143,7 @@ type
     procedure DoShow; override;
     procedure DoAfterMonitorDpiChanged(OldDPI, NewDPI: Integer); override;
     procedure Resize; override;
+    procedure MouseWheelHandler(var Message: TMessage); override;
   public
     constructor CreateForConversation(const JSON: string; Orientation: Integer; PhoneColor: Cardinal);
     destructor Destroy; override;
@@ -178,7 +187,7 @@ begin
   ApplySyncMusicStudioDarkComboBox(Result, DrawCombo);
 end;
 
-function TFormMineSettings.SliderAt(Parent: TWinControl; X, Y, W, Low, High, Value: Integer): TTrackBar;
+function TFormMineSettings.SliderAt(Parent: TWinControl; X, Y, W, Low, High, Value: Integer): TMineDarkTrackBar;
 begin
   Result := TMineDarkTrackBar.Create(Self);
   Result.Parent := Parent;
@@ -208,24 +217,6 @@ begin
   FMessageList.PaintMessage(FData, Index, Bounds, State);
 end;
 
-procedure TFormMineSettings.UpdateMessageHint;
-var
-  I: Integer;
-begin
-  I := FMessageList.ActiveIndex;
-  if FMessageList.SelCount > 1 then
-  begin
-    FMessageHint.Caption := Format('%d件選択中。「一括設定」でタイミングと演出を変更できます。', [FMessageList.SelCount]);
-    Exit;
-  end;
-  if I < 0 then
-  begin
-    FMessageHint.Caption := 'そのまま本文を入力できます。';
-    Exit;
-  end;
-  FMessageHint.Caption := Format('発言 %d / %d', [I + 1, Length(FData.Messages)]);
-end;
-
 procedure TFormMineSettings.LoadMessageTiming(Index: Integer);
 var
   Loading: Boolean;
@@ -236,12 +227,18 @@ begin
   try
     FBatchTiming.Enabled := Length(FData.Messages) > 0;
     FShowTime.Enabled := (Index >= 0) and (FMessageList.SelCount = 1);
+    FShowTimeSlider.Enabled := FShowTime.Enabled;
     FAppearance.Enabled := FShowTime.Enabled;
     FShowTime.Clear;
-    FAppearance.Items.Clear;
-    if not FShowTime.Enabled then Exit;
-    FShowTime.Text := MineSecondsText(FData.Messages[Index].ShowMS);
     FShowTime.Modified := False;
+    FAppearance.Items.Clear;
+    if not FShowTime.Enabled then
+    begin
+      FShowTimeSlider.Position := 0;
+      Exit;
+    end;
+    FShowTime.Text := MineSecondsText(FData.Messages[Index].ShowMS);
+    SyncMessageTimeSlider(FData.Messages[Index].ShowMS);
     FAppearance.Items.AddStrings(['即表示', '短いフェード']);
     if FData.Speakers[FData.Messages[Index].Speaker].Outgoing then
       FAppearance.Items.Add('入力して送信');
@@ -266,11 +263,51 @@ begin
     MessageDlg('表示時刻には、0以上86400未満の秒数を入力してください。', mtError, [mbOK], 0);
     Exit;
   end;
-  FData.Messages[Index].ShowMS := ShowMS;
+  SetMessageTime(Index, ShowMS);
+  SyncMessageTimeSlider(ShowMS);
+end;
+
+procedure TFormMineSettings.MessageTimeKeyPress(Sender: TObject; var Key: Char);
+begin
+  if Key <> #13 then Exit;
+  Key := #0;
+  ApplyMessageTime(Sender);
+end;
+
+procedure TFormMineSettings.SyncMessageTimeSlider(ShowMS: Integer);
+var
+  Loading: Boolean;
+begin
+  Loading := FLoading;
+  FLoading := True;
+  try
+    // 範囲をドラッグ中に変えると、同じ位置でも選択時刻がずれる。
+    FShowTimeSlider.Max := Min(MINE_MAX_MESSAGE_MS, Max(10000, MinePreviewLimit(FData) + 5000));
+    FShowTimeSlider.Position := ShowMS;
+  finally
+    FLoading := Loading;
+  end;
+end;
+
+procedure TFormMineSettings.SetMessageTime(Index, ShowMS: Integer);
+begin
   FShowTime.Text := MineSecondsText(ShowMS);
+  FShowTime.Modified := False;
+  if FData.Messages[Index].ShowMS = ShowMS then Exit;
+  FData.Messages[Index].ShowMS := ShowMS;
+  FMessageList.Invalidate;
   FPreviewTime.Max := MinePreviewLimit(FData);
   FPreviewTime.Position := ShowMS + MINE_FADE_MS;
   FDirty := True;
+end;
+
+procedure TFormMineSettings.MessageTimeSliderChanged(Sender: TObject);
+var
+  Index: Integer;
+begin
+  if FLoading or not FShowTimeSlider.Enabled then Exit;
+  Index := FMessageList.ActiveIndex;
+  if Index >= 0 then SetMessageTime(Index, FShowTimeSlider.Position);
 end;
 
 procedure TFormMineSettings.ApplyAppearance(Sender: TObject);
@@ -513,22 +550,17 @@ end;
 
 procedure TFormMineSettings.LayoutMessagePage;
 var
-  Margin, W, H, ListWidth, RightWidth, MemoBottom, PhotoLeft, FieldWidth: Integer;
+  Margin, W, H, ListWidth, RightWidth, MemoBottom, PhotoLeft, FieldWidth, SliderLeft: Integer;
 begin
   Margin := ScaleValue(12);
   W := FMessageScroll.ClientWidth - Margin * 2;
   H := Max(ScaleValue(500), FMessageScroll.ClientHeight - Margin * 2);
   ListWidth := Min(ScaleValue(220), Max(ScaleValue(132), W div 3));
   RightWidth := Max(ScaleValue(160), W - ListWidth - Margin);
-  FMessageList.SetBounds(Margin, Margin, ListWidth, H - ScaleValue(114));
   FMessageList.ItemHeight := ScaleValue(48);
-  FieldWidth := (ListWidth - ScaleValue(8)) div 2;
-  FMessageAdd.SetBounds(Margin, FMessageList.BoundsRect.Bottom + ScaleValue(8), FieldWidth, ScaleValue(30));
-  FMessageDelete.SetBounds(Margin + FieldWidth + ScaleValue(8), FMessageAdd.Top, FieldWidth, ScaleValue(30));
-  FMessageUp.SetBounds(Margin, FMessageAdd.Top + ScaleValue(38), FieldWidth, ScaleValue(30));
-  FMessageDown.SetBounds(FMessageDelete.Left, FMessageUp.Top, FieldWidth, ScaleValue(30));
-  FBatchTiming.SetBounds(Margin, FMessageUp.Top + ScaleValue(38), ListWidth, ScaleValue(30));
-  FMessageDetails.SetBounds(Margin + ListWidth + Margin, Margin, RightWidth, H - ScaleValue(112));
+  FMessageList.SetBounds(Margin, Margin, ListWidth, H - ScaleValue(38));
+  FBatchTiming.SetBounds(Margin, FMessageList.BoundsRect.Bottom + ScaleValue(8), ListWidth, ScaleValue(30));
+  FMessageDetails.SetBounds(Margin + ListWidth + Margin, Margin, RightWidth, H - ScaleValue(66));
   FSenderLabel.SetBounds(0, ScaleValue(4), ScaleValue(48), ScaleValue(20));
   FSender.SetBounds(ScaleValue(56), 0, RightWidth - ScaleValue(56), ScaleValue(28));
   FBodyLabel.SetBounds(0, ScaleValue(40), RightWidth, ScaleValue(20));
@@ -548,11 +580,13 @@ begin
   FPhotoBrowse.SetBounds(PhotoLeft, MemoBottom + ScaleValue(46), FieldWidth, ScaleValue(30));
   FPhotoClear.SetBounds(PhotoLeft + FieldWidth + ScaleValue(8), FPhotoBrowse.Top, FieldWidth, ScaleValue(30));
   FShowTimeLabel.SetBounds(0, MemoBottom + ScaleValue(90), ScaleValue(70), ScaleValue(20));
-  FShowTime.SetBounds(ScaleValue(76), MemoBottom + ScaleValue(86), RightWidth - ScaleValue(76), ScaleValue(28));
+  FieldWidth := Min(ScaleValue(90), (RightWidth - ScaleValue(84)) div 2);
+  FShowTime.SetBounds(ScaleValue(76), MemoBottom + ScaleValue(86), FieldWidth, ScaleValue(28));
+  SliderLeft := FShowTime.BoundsRect.Right + ScaleValue(8);
+  FShowTimeSlider.SetBounds(SliderLeft, FShowTime.Top, RightWidth - SliderLeft, ScaleValue(28));
   FAppearanceLabel.SetBounds(0, MemoBottom + ScaleValue(128), ScaleValue(70), ScaleValue(20));
   FAppearance.SetBounds(ScaleValue(76), MemoBottom + ScaleValue(124), RightWidth - ScaleValue(76), ScaleValue(28));
-  FMessageHint.SetBounds(FMessageDetails.Left, FMessageDetails.BoundsRect.Bottom + ScaleValue(8), RightWidth, ScaleValue(40));
-  FKeyboardHint.SetBounds(FMessageDetails.Left, FMessageHint.BoundsRect.Bottom + ScaleValue(4), RightWidth, ScaleValue(60));
+  FKeyboardHint.SetBounds(FMessageDetails.Left, FMessageDetails.BoundsRect.Bottom + ScaleValue(8), RightWidth, ScaleValue(58));
 end;
 
 procedure TFormMineSettings.LayoutSettingsPage;
@@ -659,29 +693,42 @@ begin
 end;
 
 procedure TFormMineSettings.BuildMessagePage(Parent: TWinControl);
+var
+  Menu: TPopupMenu;
+
+  function AddMenuItem(const Caption: string; Key: Word; Shift: TShiftState;
+    Click: TNotifyEvent): TMenuItem;
+  begin
+    Result := TMenuItem.Create(Menu);
+    Result.Caption := Caption;
+    Result.ShortCut := ShortCut(Key, Shift);
+    Result.OnClick := Click;
+    Menu.Items.Add(Result);
+  end;
+
 begin
   FMessageList := TMineMessageList.Create(Self);
   FMessageList.Parent := Parent;
   FMessageList.Style := lbOwnerDrawFixed;
   FMessageList.ItemHeight := 48;
+  FMessageList.IntegralHeight := False;
   FMessageList.OnDrawItem := DrawMessage;
   FMessageList.OnClick := LoadMessage;
   FMessageList.OnKeyDown := MessageListKeyDown;
   FMessageList.OnReorder := MessageReordered;
-  FMessageList.Hint := 'Ctrlクリック・Shiftクリックで複数選択。ドラッグで順序を変更できます。';
+  FMessageList.Hint := '右クリックで発言を操作。Ctrl・Shiftクリックで複数選択し、ドラッグで並べ替えられます。';
   FMessageList.ShowHint := True;
   ApplySyncMusicStudioDarkListBox(FMessageList);
-  FMessageAdd := ButtonAt(Parent, '追加', 0, 0, 60, AddMessage);
-  FMessageDelete := ButtonAt(Parent, '削除', 0, 0, 60, DeleteMessage);
-  FMessageUp := ButtonAt(Parent, '上へ', 0, 0, 60, MoveMessage);
-  FMessageUp.Tag := -1;
-  FMessageDown := ButtonAt(Parent, '下へ', 0, 0, 60, MoveMessage);
-  FMessageDown.Tag := 1;
+  Menu := TPopupMenu.Create(Self);
+  FMessageMenuAdd := AddMenuItem('追加', VK_INSERT, [], AddMessage);
+  FMessageMenuDelete := AddMenuItem('削除', VK_DELETE, [], DeleteMessage);
+  FMessageMenuUp := AddMenuItem('上へ', VK_UP, [ssCtrl], MoveMessageClick);
+  FMessageMenuUp.Tag := -1;
+  FMessageMenuDown := AddMenuItem('下へ', VK_DOWN, [ssCtrl], MoveMessageClick);
+  FMessageMenuDown.Tag := 1;
+  FMessageList.PopupMenu := Menu;
+  FMessageList.OnContextPopup := MessageContextPopup;
   FBatchTiming := ButtonAt(Parent, '一括設定…', 0, 0, 100, ApplyBatchTiming);
-  FMessageAdd.TabStop := False;
-  FMessageDelete.TabStop := False;
-  FMessageUp.TabStop := False;
-  FMessageDown.TabStop := False;
   FMessageDetails := TPanel.Create(Self);
   FMessageDetails.Parent := Parent;
   FMessageDetails.BevelOuter := bvNone;
@@ -704,6 +751,14 @@ begin
   FShowTime := EditAt(FMessageDetails, 0, 0, 100);
   FShowTime.MaxLength := 12;
   FShowTime.OnExit := ApplyMessageTime;
+  FShowTime.OnKeyPress := MessageTimeKeyPress;
+  FShowTimeSlider := SliderAt(FMessageDetails, 0, 0, 100, 0, 10000, 0);
+  FShowTimeSlider.UseNativeWheel := False;
+  FShowTimeSlider.PageSize := 100;
+  FShowTimeSlider.PositionToolTip := ptNone;
+  FShowTimeSlider.Hint := 'ホイールで1ミリ秒ずつ調整';
+  FShowTimeSlider.ShowHint := True;
+  FShowTimeSlider.OnChange := MessageTimeSliderChanged;
   FAppearanceLabel := LabelAt(FMessageDetails, '演出', 0, 0);
   FAppearance := ComboAt(FMessageDetails, 0, 0, 100);
   FAppearance.OnChange := ApplyAppearance;
@@ -724,13 +779,11 @@ begin
   FPhotoBrowse.TabOrder := 4;
   FPhotoClear.TabOrder := 5;
   FShowTime.TabOrder := 6;
-  FAppearance.TabOrder := 7;
-  FMessageHint := LabelAt(Parent, '', 0, 0);
-  FMessageHint.AutoSize := False;
-  FMessageHint.WordWrap := True;
-  FKeyboardHint := LabelAt(Parent, 'Enter 次へ / Shift+Enter 改行' + sLineBreak +
-    'Ctrl+1〜9 発言者' + sLineBreak +
-    'Ctrl+↑↓ 移動 / Ctrl+Z 復元', 0, 0);
+  FShowTimeSlider.TabOrder := 7;
+  FAppearance.TabOrder := 8;
+  FKeyboardHint := LabelAt(Parent, 'Enter 次へ / Shift+Enter 改行 / Ctrl+1〜9 発言者' + sLineBreak +
+    '一覧：Insert 追加 / Delete 削除 / Ctrl+↑↓ 並べ替え' + sLineBreak +
+    'Ctrl+Z 削除を復元', 0, 0);
   FKeyboardHint.AutoSize := False;
   FKeyboardHint.WordWrap := True;
   FKeyboardHint.Font.Color := $00B5B5B5;
@@ -901,11 +954,7 @@ begin
     FMessageList.Items.EndUpdate;
     FLoading := False;
   end;
-  if PreserveSelection then
-  begin
-    UpdateMessageHint;
-    LoadMessageTiming(Index);
-  end
+  if PreserveSelection then LoadMessageTiming(Index)
   else LoadMessage(nil);
   FDirty := True;
 end;
@@ -1082,9 +1131,14 @@ begin
     AddMessage(nil);
     Key := 0;
   end
-  else if ((Key = VK_DELETE) or (Key = VK_BACK)) and (Shift = []) then
+  else if (Key = VK_DELETE) and (Shift = []) then
   begin
-    RemoveCurrentMessage(Key = VK_BACK);
+    DeleteMessage(nil);
+    Key := 0;
+  end
+  else if (Key = VK_BACK) and (Shift = []) then
+  begin
+    RemoveCurrentMessage(True);
     if FMessageList.CanFocus then FMessageList.SetFocus;
     Key := 0;
   end
@@ -1093,9 +1147,9 @@ begin
     MessageInputCommand(Sender, mmRestoreDeleted, Handled);
     if Handled then Key := 0;
   end
-  else if (Shift = [ssAlt]) and ((Key = VK_UP) or (Key = VK_DOWN)) then
+  else if (Shift = [ssCtrl]) and ((Key = VK_UP) or (Key = VK_DOWN)) then
   begin
-    if Key = VK_UP then MoveMessage(FMessageUp) else MoveMessage(FMessageDown);
+    if Key = VK_UP then MoveMessage(-1) else MoveMessage(1);
     Key := 0;
   end;
 end;
@@ -1152,10 +1206,6 @@ begin
     FTime.Enabled := (I >= 0) and not Multiple;
     FPhotoBrowse.Enabled := not Multiple;
     FPhotoClear.Enabled := not Multiple;
-    FMessageAdd.Enabled := not Multiple;
-    FMessageDelete.Enabled := not Multiple;
-    FMessageUp.Enabled := not Multiple;
-    FMessageDown.Enabled := not Multiple;
     if Multiple then FBodyLabel.Caption := '本文（複数選択中）' else FBodyLabel.Caption := '本文';
     FText.Clear;
     FPhoto.Clear;
@@ -1186,7 +1236,6 @@ begin
   finally
     FLoading := False;
   end;
-  UpdateMessageHint;
   LoadMessageTiming(I);
   FPreview.Invalidate;
 end;
@@ -1251,7 +1300,6 @@ begin
   end;
   FPhoto.Hint := FPhoto.Text;
   FPhotoBrowse.Hint := FPhoto.Text;
-  UpdateMessageHint;
   FDirty := True;
 end;
 
@@ -1279,40 +1327,68 @@ begin
   finally
     FLoading := False;
   end;
-  UpdateMessageHint;
   RefreshIcon;
   FDirty := True;
 end;
 
+procedure TFormMineSettings.MessageContextPopup(Sender: TObject; MousePos: TPoint;
+  var Handled: Boolean);
+var
+  Index, Hit: Integer;
+  SingleMessage: Boolean;
+begin
+  if FMessageList.CanFocus then FMessageList.SetFocus;
+  if not InvalidPoint(MousePos) then
+  begin
+    Hit := FMessageList.ItemAtPos(MousePos, True);
+    if (Hit >= 0) and not FMessageList.Selected[Hit] then
+    begin
+      FMessageList.SelectOnly(Hit);
+      LoadMessage(nil);
+    end;
+  end;
+  Index := FMessageList.ActiveIndex;
+  SingleMessage := (Index >= 0) and (FMessageList.SelCount = 1);
+  FMessageMenuAdd.Enabled := (FMessageList.SelCount <= 1) and (Length(FData.Messages) < MINE_MAX_MESSAGES);
+  FMessageMenuDelete.Enabled := SingleMessage;
+  FMessageMenuUp.Enabled := SingleMessage and (Index > 0);
+  FMessageMenuDown.Enabled := SingleMessage and (Index < High(FData.Messages));
+end;
+
 procedure TFormMineSettings.AddMessage(Sender: TObject);
 var
-  Handled: Boolean;
+  Index: Integer;
+  Value: TMineMessage;
 begin
-  MessageInputCommand(Sender, mmNext, Handled);
+  if FMessageList.SelCount > 1 then Exit;
+  Index := FMessageList.ActiveIndex;
+  if Index < 0 then Index := High(FData.Messages);
+  Value := Default(TMineMessage);
+  Value.Speaker := Max(0, FSender.ItemIndex);
+  InsertMessageAt(Index + 1, Value);
 end;
 
 procedure TFormMineSettings.DeleteMessage(Sender: TObject);
 begin
   RemoveCurrentMessage(False);
+  if FMessageList.CanFocus then FMessageList.SetFocus;
 end;
 
-procedure TFormMineSettings.MoveMessage(Sender: TObject);
-var
-  I, J, ShowMS: Integer;
-  Message: TMineMessage;
+procedure TFormMineSettings.MoveMessageClick(Sender: TObject);
 begin
-  if FMessageList.SelCount > 1 then Exit;
-  I := FMessageList.ActiveIndex;
-  J := I + TButton(Sender).Tag;
-  if (I < 0) or (J < 0) or (J >= Length(FData.Messages)) then Exit;
-  Message := FData.Messages[I];
-  ShowMS := Message.ShowMS;
-  Message.ShowMS := FData.Messages[J].ShowMS;
-  FData.Messages[I] := FData.Messages[J];
-  FData.Messages[I].ShowMS := ShowMS;
-  FData.Messages[J] := Message;
-  FCanUndoMessageDelete := False;
-  RefreshMessageList(J);
+  MoveMessage(TMenuItem(Sender).Tag);
+end;
+
+procedure TFormMineSettings.MoveMessage(Offset: Integer);
+var
+  Index, Target: Integer;
+begin
+  if FMessageList.SelCount <> 1 then Exit;
+  Index := FMessageList.ActiveIndex;
+  Target := Index + Offset;
+  if (Index < 0) or (Target < 0) or (Target > High(FData.Messages)) then Exit;
+  // ドラッグと同様に移動先の表示時刻を保つ。
+  MessageReordered(FMessageList, [Index], Target + Ord(Offset > 0));
 end;
 
 procedure TFormMineSettings.AddSpeaker(Sender: TObject);
@@ -1552,6 +1628,22 @@ begin
   finally
     Target.Free;
   end;
+end;
+
+procedure TFormMineSettings.MouseWheelHandler(var Message: TMessage);
+var
+  Wheel: TCMMouseWheel absolute Message;
+begin
+  // Windowsがフォーカス中の欄に送ったホイールも、スライダー上なら時刻調整に使う。
+  if (FShowTimeSlider <> nil) and FShowTimeSlider.Enabled and (Wheel.WheelDelta <> 0) and
+    (FindVCLWindow(SmallPointToPoint(Wheel.Pos)) = FShowTimeSlider) then
+  begin
+    ApplyMessageTime(FShowTime);
+    FShowTimeSlider.Position := FShowTimeSlider.Position +
+      Sign(Wheel.WheelDelta) * FShowTimeSlider.LineSize;
+    Message.Result := 1;
+  end
+  else inherited;
 end;
 
 procedure TFormMineSettings.PreviewMouseWheel(Sender: TObject; Shift: TShiftState;

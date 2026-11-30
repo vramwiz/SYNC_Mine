@@ -47,7 +47,8 @@ procedure DrawMineIcon(Target: TGPGraphics; Image: TGPBitmap; const Bounds: TGPR
 implementation
 
 uses
-  System.Math, System.SysUtils, Winapi.Windows, SYNC_MINE_CharacterIcons, SYNC_MINE_Timeline;
+  System.Math, System.SysUtils, Winapi.Windows, SmartphoneRenderer,
+  SYNC_MINE_CharacterIcons, SYNC_MINE_Timeline;
 
 var
   GraphicsToken: ULONG_PTR;
@@ -71,16 +72,7 @@ end;
 
 procedure MinePhoneSize(Orientation: Integer; out Width, Height: Integer);
 begin
-  if Orientation = 1 then
-  begin
-    Width := 820;
-    Height := 420;
-  end
-  else
-  begin
-    Width := 420;
-    Height := 820;
-  end;
+  SmartphoneSize(Orientation, Width, Height);
 end;
 
 function LoadMinePicture(const FileName: string): TGPBitmap;
@@ -420,8 +412,7 @@ begin
     Target.SetInterpolationMode(InterpolationModeHighQualityBicubic);
     Target.TranslateTransform(Destination.Left, Destination.Top);
     Target.ScaleTransform(Destination.Width / FWidth, Destination.Height / FHeight);
-    FillRound(Target, 1, 1, FWidth - 2, FHeight - 2, 42, $FF101418);
-    FillRound(Target, 3, 3, FWidth - 6, FHeight - 6, 40, PhoneColor or $FF000000);
+    DrawSmartphoneHousing(Target, FWidth, FHeight, PhoneColor);
     Screen := RoundPath(14, 18, FWidth - 28, FHeight - 36, 29);
     Target.SetClip(Screen, CombineModeIntersect);
     FillRound(Target, 14, 18, FWidth - 28, FHeight - 36, 29, $FF000000 or FData.BackgroundColor);

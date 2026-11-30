@@ -34,10 +34,14 @@ type
 
   TMineDarkTrackBar = class(TTrackBar)
   private
+    FUseNativeWheel: Boolean;
     procedure CNNotify(var Message: TWMNotify); message CN_NOTIFY;
     procedure WMPaint(var Message: TWMPaint); message WM_PAINT;
   public
     constructor Create(AOwner: TComponent); override;
+    procedure DefaultHandler(var Message); override;
+    // False の場合は VCL と親フォームのホイール処理だけを使う。
+    property UseNativeWheel: Boolean read FUseNativeWheel write FUseNativeWheel;
   end;
 
   // 選択ページを強調する3分割のナビゲーション。左右キーでも切り替えられる。
@@ -202,6 +206,15 @@ begin
   TickStyle := tsNone;
   ShowSelRange := False;
   PositionToolTip := ptTop;
+  FUseNativeWheel := True;
+end;
+
+procedure TMineDarkTrackBar.DefaultHandler(var Message);
+begin
+  if not FUseNativeWheel and (TMessage(Message).Msg = WM_MOUSEWHEEL) then
+    TMessage(Message).Result := 1
+  else
+    inherited;
 end;
 
 procedure TMineDarkTrackBar.WMPaint(var Message: TWMPaint);

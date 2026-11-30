@@ -15,6 +15,8 @@ uses
   VectorRendererData in 'Vendor\AviUtl2PluginLib\Lib\VectorRenderer\VectorRendererData.pas',
   VectorRenderer in 'Vendor\AviUtl2PluginLib\Lib\VectorRenderer\VectorRenderer.pas',
   VectorRendererImageList in 'Vendor\AviUtl2PluginLib\Lib\VectorRenderer\VectorRendererImageList.pas',
+  SmartphoneRenderer in 'Vendor\AviUtl2PluginLib\Lib\Smartphone\SmartphoneRenderer.pas',
+  SmartphoneMesh in 'Vendor\AviUtl2PluginLib\Lib\Smartphone\SmartphoneMesh.pas',
   SYNC_MINE_Conversation in 'Source\Common\Conversation\SYNC_MINE_Conversation.pas',
   SYNC_MINE_Timeline in 'Source\Common\Conversation\SYNC_MINE_Timeline.pas',
   SYNC_MINE_UserSettings in 'Source\Common\Settings\SYNC_MINE_UserSettings.pas',

@@ -43,6 +43,13 @@
         <DCC_ExeOutput>.\$(Platform)\$(Config)</DCC_ExeOutput>
         <DCC_Namespace>System;Xml;Data;Datasnap;Web;Soap;Winapi;Vcl;$(DCC_Namespace)</DCC_Namespace>
         <SanitizedProjectName>SYNC_MINE</SanitizedProjectName>
+        <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
+        <VerInfo_MajorVer>1</VerInfo_MajorVer>
+        <VerInfo_MinorVer>0</VerInfo_MinorVer>
+        <VerInfo_Release>1</VerInfo_Release>
+        <VerInfo_Build>0</VerInfo_Build>
+        <VerInfo_DLL>true</VerInfo_DLL>
+        <VerInfo_Keys>FileDescription=MINE for AviUtl2;FileVersion=1.0.1.0;InternalName=SYNC_MINE;OriginalFilename=SYNC_MINE.auf2;ProductName=MINE;ProductVersion=1.0.1.0</VerInfo_Keys>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_1)'!=''">
         <DCC_DebugDCUs>true</DCC_DebugDCUs>
@@ -97,6 +104,8 @@
         <DCCReference Include="Vendor\AviUtl2PluginLib\Lib\VectorRenderer\VectorRendererData.pas"/>
         <DCCReference Include="Vendor\AviUtl2PluginLib\Lib\VectorRenderer\VectorRenderer.pas"/>
         <DCCReference Include="Vendor\AviUtl2PluginLib\Lib\VectorRenderer\VectorRendererImageList.pas"/>
+        <DCCReference Include="Vendor\AviUtl2PluginLib\Lib\Smartphone\SmartphoneRenderer.pas"/>
+        <DCCReference Include="Vendor\AviUtl2PluginLib\Lib\Smartphone\SmartphoneMesh.pas"/>
         <DCCReference Include="Source\Common\Conversation\SYNC_MINE_Conversation.pas"/>
         <DCCReference Include="Source\Common\Conversation\SYNC_MINE_Timeline.pas"/>
         <DCCReference Include="Source\Common\Settings\SYNC_MINE_UserSettings.pas"/>
