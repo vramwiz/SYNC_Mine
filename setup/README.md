@@ -51,4 +51,4 @@ AviUtl2 でスマホのチャット画面を作るメディアオブジェクト
 
 Copyright (c) 2026 VRAMの魔術師
 
-MINEは GNU General Public License v3.0（GPL-3.0）です。全文は `LICENSE`、使用コンポーネントと個別のライセンスは `THIRD_PARTY_NOTICES.md` を参照してください。素材には各素材の利用条件が適用されます。
+MINEは GNU General Public License v3.0（GPL-3.0）です。全文は `LICENSE`、使用コンポーネントと個別のライセンスは `COMPONENT_NOTICES.md` を参照してください。素材には各素材の利用条件が適用されます。

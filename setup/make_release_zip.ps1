@@ -70,12 +70,12 @@ try {
         $pluginName = $tempPlugin
         'README.md' = Join-Path $PSScriptRoot 'README.md'
         'LICENSE' = Join-Path $projectDir 'LICENSE'
-        'THIRD_PARTY_NOTICES.md' = $tempNotices
+        'COMPONENT_NOTICES.md' = $tempNotices
         'ThirdParty/ColorPicker/LICENSE' = Join-Path $projectDir 'Source\Lib\ColorPicker\LICENSE'
         'ThirdParty/RhythmControls/LICENSE' = Join-Path $projectDir 'Source\Lib\UI\LICENSE.RhythmControls.txt'
     }
     # 配布ZIP内のライセンス配置へリンクを合わせる。開発用の原本は変更しない。
-    $notices = [IO.File]::ReadAllText((Join-Path $projectDir 'THIRD_PARTY_NOTICES.md'))
+    $notices = [IO.File]::ReadAllText((Join-Path $projectDir 'COMPONENT_NOTICES.md'))
     $notices = $notices.Replace('Source/Lib/ColorPicker/LICENSE', 'ThirdParty/ColorPicker/LICENSE')
     $notices = $notices.Replace('Source/Lib/UI/LICENSE.RhythmControls.txt', 'ThirdParty/RhythmControls/LICENSE')
     $repoUrl = $catalog[0].repoURL.TrimEnd('/')
